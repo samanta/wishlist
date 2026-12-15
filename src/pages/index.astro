@@ -1,9 +1,10 @@
 ---
 import '../styles/global.css';
-import { getImage } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import { categories, type Category } from '../categories';
 import Wish from '../components/Wish.astro';
+import me from '../me.jpg';
 import { sizes } from '../sizes';
 
 const wishes = (await getCollection('wishes')).sort(
@@ -38,7 +39,11 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
   <body>
     <main class="page">
       <header>
-        <h1>{title}</h1>
+        {/* The photo stands in for the name, so the title still reads "Samanta's wishlist". */}
+        <h1>
+          <span class="me"><Image src={me} alt="Samanta's" width={240} height={240} loading="eager" /></span>
+          wishlist
+        </h1>
         <p>
           Things I've liked during the year, written down as I find them. Some are exactly the thing I want.
           Others are just the idea, and something like it would be lovely.
@@ -81,6 +86,13 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
             [wishes[i], wishes[j]] = [wishes[j], wishes[i]];
           }
           feed.append(...wishes);
+
+          // Phones start with the photos, unless the link points at one wish.
+          const linked = wishes.some((wish) => `#${wish.id}` === location.hash);
+          if (matchMedia('(max-width: 699px)').matches && !linked) {
+            feed.classList.add('glance');
+            document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === 'photos')));
+          }
         })();
       </script>
 
@@ -123,7 +135,7 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
     </main>
 
     <script>
-      import { morph, travel } from '../scripts/motion';
+      import { glide, morph, travel } from '../scripts/motion';
 
       const bar = document.querySelector<HTMLElement>('[data-filters]')!;
       const buttons = [...bar.querySelectorAll<HTMLButtonElement>('[data-filter]')];
@@ -135,8 +147,10 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
         wish.querySelector<HTMLElement>('.words')?.style.setProperty('view-transition-name', `words-${wish.id}`);
       });
 
+      const press = (group: HTMLButtonElement[], chosen: HTMLButtonElement) =>
+        group.forEach((b) => b.setAttribute('aria-pressed', String(b === chosen)));
+
       const show = (key: string) => {
-        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === key)));
         wishes.forEach((wish) => {
           wish.hidden = key !== 'all' && wish.dataset.category !== key;
         });
@@ -149,7 +163,23 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
         feed.classList.toggle('glance', name === 'photos');
         viewButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
       };
-      viewButtons.forEach((b) => b.addEventListener('click', () => morph(() => view(b.dataset.view!))));
+
+      // The wishes can start below the screen, so bring them into sight before changing them.
+      let latest = 0;
+      const pending: (() => void)[] = [];
+      const change = async (update: () => void) => {
+        const turn = ++latest;
+        pending.push(update);
+        if (feed.getBoundingClientRect().top > innerHeight / 2) await glide(controls);
+        if (turn === latest) morph(() => pending.splice(0).forEach((run) => run()));
+      };
+
+      viewButtons.forEach((b) =>
+        b.addEventListener('click', () => {
+          press(viewButtons, b);
+          change(() => view(b.dataset.view!));
+        }),
+      );
 
       // Opening a photo turns the photos into the list, then scrolls down it to that wish. Going back returns to the same spot in the photos.
       feed.addEventListener('click', async (event) => {
@@ -185,17 +215,23 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
 
       controls.hidden = false;
       bar.addEventListener('click', (event) => {
-        const key = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]')?.dataset.filter;
-        if (key) morph(() => show(key));
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
+        if (!button) return;
+        press(buttons, button);
+        change(() => show(button.dataset.filter!));
       });
-      show('all');
     </script>
   </body>
 </html>
 
 <style>
+  h1 { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--c); }
+  .me { position: relative; width: calc(3 * var(--c)); height: calc(3 * var(--c)); padding: 5px; background: var(--card); border-radius: 12px; box-shadow: 0 1px 2px rgb(92 66 34 / 0.22), 0 5px 14px rgb(92 66 34 / 0.12); transform: rotate(-3deg); }
+  .me::before { content: ''; position: absolute; top: -9px; left: calc(50% - var(--c)); width: calc(2 * var(--c)); height: 18px; background: #f8b9b6; opacity: 0.88; border-radius: 3px; transform: rotate(2deg); }
+  .me img { display: block; width: 100%; height: 100%; border-radius: 8px; object-fit: cover; }
+  @media (min-width: 800px) { .me { width: calc(5 * var(--c)); height: calc(5 * var(--c)); padding: 8px; } .me::before { top: -12px; height: var(--c); left: calc(50% - 1.5 * var(--c)); width: calc(3 * var(--c)); } }
   header p { margin: var(--c) 0 0; max-width: calc(26 * var(--c)); }
-  .controls { display: flex; flex-wrap: wrap; gap: var(--c); margin-top: calc(2 * var(--c)); }
+  .controls { scroll-margin-top: var(--c); display: flex; flex-wrap: wrap; gap: var(--c); margin-top: calc(2 * var(--c)); }
   .controls[hidden] { display: none; }
   .filters { display: contents; }
   .views { display: flex; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }

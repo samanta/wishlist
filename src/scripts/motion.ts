@@ -11,17 +11,17 @@ export async function morph(change: () => void) {
 
 let trip = 0;
 
-/** Scroll to a part of the page slowly enough to see the rest go by, then give it a little nudge. */
-export async function travel(target: HTMLElement) {
+/** Scroll to a part of the page slowly enough to see the rest go by. Resolves to false if someone took over. */
+export async function glide(target: HTMLElement) {
   const id = ++trip;
   const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
   const goal = () => Math.min(target.getBoundingClientRect().top + scrollY - margin, document.documentElement.scrollHeight - innerHeight);
   const jump = (top: number) => scrollTo({ top, behavior: 'instant' });
 
-  // Keyboard and screen reader users carry on from the place they arrive at.
-  target.tabIndex = -1;
-  target.focus({ preventScroll: true });
-  if (calm.matches) return jump(goal());
+  if (calm.matches) {
+    jump(goal());
+    return true;
+  }
 
   const from = scrollY;
   const time = Math.min(1100, 450 + Math.abs(goal() - from) * 0.15);
@@ -43,8 +43,15 @@ export async function travel(target: HTMLElement) {
     requestAnimationFrame(step);
   });
   inputs.forEach((name) => removeEventListener(name, stop));
-  if (id !== trip) return;
+  return id === trip;
+}
 
+/** Take someone to another part of the page, and give it a little nudge when they arrive. */
+export async function travel(target: HTMLElement) {
+  // Keyboard and screen reader users carry on from the place they arrive at.
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  if (!(await glide(target)) || calm.matches) return;
   target.querySelector('.pile, .sheet')?.animate(
     [{ transform: 'none' }, { transform: 'rotate(-1.2deg)' }, { transform: 'rotate(0.6deg)' }, { transform: 'none' }],
     { duration: 420, easing: 'ease-in-out' },
