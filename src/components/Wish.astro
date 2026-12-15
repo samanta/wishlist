@@ -1,0 +1,82 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { categories } from '../categories';
+import PhotoStack from './PhotoStack.astro';
+
+interface Props {
+  wish: CollectionEntry<'wishes'>;
+  eager?: boolean;
+}
+const { wish, eager } = Astro.props;
+const { title, category, want, photos, notes, links, got } = wish.data;
+const { Content } = await render(wish);
+const hasWhy = Boolean(wish.body?.trim());
+const hasPhotos = photos.length > 0;
+---
+
+<article class:list={['wish', { got }]} id={wish.id} data-category={category} style={`--cat:${categories[category].color}`}>
+  <div class="words">
+    <h3>{title}</h3>
+    {(got || want) && <p class="want"><mark>{got ? 'Got it, thank you!' : want}</mark></p>}
+    {hasPhotos && hasWhy && <div class="why"><Content /></div>}
+    {notes.length > 0 && <ul class="notes">{notes.map((note) => <li>{note}</li>)}</ul>}
+    {links.length > 0 && <ul class="links">{links.map((link) => <li><a href={link.url}>{link.label}</a></li>)}</ul>}
+  </div>
+  {
+    hasPhotos ? (
+      <PhotoStack photos={photos} title={title} eager={eager} />
+    ) : (
+      hasWhy && (
+        <div class="card">
+          <span class="tape" aria-hidden="true" />
+          <Content />
+        </div>
+      )
+    )
+  }
+</article>
+
+<style>
+  .wish { display: grid; gap: calc(2 * var(--c)); scroll-margin-top: var(--c); }
+  .wish[hidden] { display: none; }
+  .words { display: grid; gap: var(--c); align-content: start; max-width: calc(21 * var(--c)); }
+  .words > * { margin: 0; }
+  mark { background: var(--cat); color: inherit; padding: 2px 6px; border-radius: 5px; margin-left: -6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .why :global(p) { margin: 0; }
+  .why :global(p + p) { margin-top: var(--c); }
+  ul { padding: 0; list-style: none; }
+  .notes li { padding-left: var(--c); position: relative; }
+  .notes li::before { content: ''; position: absolute; left: 0; top: calc(var(--c) / 2 - 3px); width: 6px; height: 6px; background: currentColor; }
+  .links li + li { margin-top: var(--c); }
+  .links a { position: relative; }
+  .links a::after { content: ''; position: absolute; inset: calc(var(--c) / -2) 0; } /* bigger tap area */
+  .got h3 { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .card {
+    position: relative;
+    display: grid;
+    align-items: center;
+    width: min(100%, calc(18 * var(--c)));
+    min-height: calc(10 * var(--c));
+    padding: var(--c) calc(2 * var(--c));
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(92 66 34 / 0.22), 0 5px 14px rgb(92 66 34 / 0.12);
+  }
+  .card :global(p) { margin: 0; font: 22px/48px var(--hand); word-spacing: 0.22em; color: var(--pen); text-wrap: balance; }
+  .card .tape {
+    position: absolute;
+    top: calc(var(--c) / -2);
+    left: calc(50% - 2 * var(--c));
+    width: calc(4 * var(--c));
+    height: var(--c);
+    background: var(--cat);
+    opacity: 0.88;
+    border-radius: 3px;
+    transform: rotate(2deg);
+  }
+  @media (min-width: 1010px) {
+    .wish { grid-template-columns: 1fr auto; column-gap: calc(2 * var(--c)); }
+    .wish > :global(.stack) { width: calc(var(--cols) * var(--c)); }
+    .card { width: calc(18 * var(--c)); }
+  }
+</style>

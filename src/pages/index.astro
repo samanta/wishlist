@@ -1,0 +1,134 @@
+---
+import '../styles/global.css';
+import { getImage } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import { categories, type Category } from '../categories';
+import Wish from '../components/Wish.astro';
+
+const wishes = (await getCollection('wishes')).sort(
+  (a, b) => b.data.added.getTime() - a.data.added.getTime() || a.data.title.localeCompare(b.data.title),
+);
+const shopGroups = (await getCollection('shops')).sort((a, b) => a.data.order - b.data.order);
+
+const used = (Object.keys(categories) as Category[]).filter((key) => wishes.some((w) => w.data.category === key));
+const filters = [{ key: 'all', label: 'Everything', color: '#ecdcb9' }, ...used.map((key) => ({ key, ...categories[key] }))];
+// A typed letter is 9px wide; round each button up to whole grid squares.
+const squares = (label: string) => Math.ceil((label.length * 9 + 36) / 24);
+
+const title = "Samanta's wishlist";
+const description = "Things I've liked during the year, for anyone looking for a gift.";
+const cover = wishes.find((w) => w.data.photos.length)?.data.photos[0].src;
+const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' }));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {share && <meta property="og:image" content={new URL(share.src, Astro.site)} />}
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/favicon.svg`} />
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <h1>{title}</h1>
+        <p>
+          Things I've liked during the year, written down as I find them. Some are exactly the thing I want.
+          Others are just the idea, and something like it would be lovely.
+        </p>
+        <p>
+          They're in no particular order. The page shuffles them on every visit, so being first doesn't mean I want it more.
+        </p>
+        <p>Can't decide? <a href="#shops">Pick anything from these shops</a>.</p>
+      </header>
+
+      <div class="filters" role="group" aria-label="Show wishes for" data-filters hidden>
+        {filters.map((f) => (
+          <button type="button" data-filter={f.key} aria-pressed={f.key === 'all' ? 'true' : 'false'} style={`--on:${f.color};--w:${squares(f.label)}`}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <section class="feed" data-feed aria-label="Wishes">
+        {wishes.map((wish) => <Wish wish={wish} />)}
+      </section>
+      {/* Runs before the page is drawn, so nobody sees the wishes jump around. */}
+      <script is:inline>
+        (() => {
+          const feed = document.querySelector('[data-feed]');
+          const wishes = [...feed.children];
+          for (let i = wishes.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [wishes[i], wishes[j]] = [wishes[j], wishes[i]];
+          }
+          feed.append(...wishes);
+        })();
+      </script>
+
+      <section class="shops" id="shops">
+        <h2>Shops I love</h2>
+        <p>I love virtually everything in these, so anything will be a treat.</p>
+        <div class="groups">
+          {shopGroups.map(({ data }) => (
+            <div>
+              <h3>{data.group}</h3>
+              <ul>
+                {data.shops.map((shop) => (
+                  <li><a href={shop.url}>{shop.name}</a><span>{shop.about}</span></li>
+                ))}
+              </ul>
+              {data.note && <p class="shop-note">{data.note}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const bar = document.querySelector<HTMLElement>('[data-filters]')!;
+      const buttons = [...bar.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+      const wishes = [...document.querySelectorAll<HTMLElement>('[data-feed] > [data-category]')];
+
+      const show = (key: string) => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === key)));
+        wishes.forEach((wish) => {
+          wish.hidden = key !== 'all' && wish.dataset.category !== key;
+        });
+      };
+
+      bar.hidden = false;
+      bar.addEventListener('click', (event) => {
+        const key = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]')?.dataset.filter;
+        if (key) show(key);
+      });
+      show('all');
+    </script>
+  </body>
+</html>
+
+<style>
+  header p { margin: var(--c) 0 0; max-width: calc(26 * var(--c)); }
+  .filters { display: flex; flex-wrap: wrap; gap: var(--c); margin-top: calc(2 * var(--c)); }
+  .filters[hidden] { display: none; }
+  .filters button { width: calc(var(--w) * var(--c)); padding: 0; }
+  .filters button[aria-pressed='true'] { background: var(--on); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .feed { display: grid; gap: calc(4 * var(--c)); margin-top: calc(4 * var(--c)); }
+  .shops { margin-top: calc(5 * var(--c)); scroll-margin-top: calc(2 * var(--c)); }
+  .shops > p { margin: var(--c) 0 0; }
+  .groups { column-gap: calc(2 * var(--c)); margin-top: calc(2 * var(--c)); }
+  .groups > div { break-inside: avoid; padding-bottom: calc(2 * var(--c)); }
+  .groups h3 { font-size: 22px; }
+  .shops ul { margin: 0; padding: 0; list-style: none; }
+  .shops li { padding-top: var(--c); }
+  .shops a { display: block; width: fit-content; font-size: 17px; }
+  .shops span { display: block; }
+  .shop-note { margin: var(--c) 0 0; }
+  @media (min-width: 800px) { .groups { columns: 3; } }
+</style>

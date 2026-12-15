@@ -1,0 +1,63 @@
+@font-face { font-family: 'Special Elite'; src: url('../fonts/special-elite.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Homemade Apple'; src: url('../fonts/homemade-apple.woff2') format('woff2'); font-display: swap; }
+:root {
+  --c: 24px; /* one square of the grid paper: everything is sized in these */
+  --gutter: 48px; /* left margin, with the red line halfway */
+  --paper: #fbf7ee;
+  --card: #fffefa;
+  --line: #e9e5dc;
+  --margin: #e5a9a4; /* the red notebook line */
+  --edge: #b9ab95;
+  --ink: #35302a;
+  --pen: #2b2622;
+  --link: #a3372f;
+  --hand: 'Homemade Apple', cursive;
+  --type: 'Special Elite', 'Courier New', monospace;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 15px/24px var(--type);
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: var(--c) var(--c);
+  background-position: 0 0;
+}
+/* Always a whole number of squares wide, so the edges sit on grid lines.
+   Small screens get a notebook margin on the left; wide screens centre the page. */
+.page { position: relative; isolation: isolate; min-height: 100vh; width: round(down, 100% - var(--gutter) - 16px, var(--c)); max-width: 960px; margin-left: var(--gutter); padding-block: calc(3 * var(--c)) calc(5 * var(--c)); }
+.page::before { content: ''; position: absolute; z-index: -1; inset-block: 0; left: calc(var(--gutter) / -2); width: 2px; background: var(--margin); }
+@media (min-width: 700px) { :root { --gutter: 96px; } }
+@media (min-width: 1160px) {
+  body { background-position: calc(50% + var(--c) / 2) 0; }
+  .page { width: 960px; margin-inline: auto; }
+}
+h1, h2, h3 { margin: 0; font-family: var(--hand); font-weight: 400; color: var(--pen); text-wrap: balance; }
+h1 { font-size: 38px; line-height: 72px; }
+h2 { font-size: 28px; line-height: 48px; }
+h3 { font-size: 25px; line-height: 48px; }
+a { color: var(--link); text-underline-offset: 4px; }
+a:hover { text-decoration-thickness: 2px; }
+button {
+  min-height: calc(2 * var(--c));
+  padding: 0 calc(var(--c) * 0.75);
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { background: #f3ead8; }
+button[hidden] { display: none; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+@media (min-width: 800px) { h1 { font-size: 68px; line-height: 120px; } h2 { font-size: 32px; } h3 { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
+p, li { text-wrap: pretty; }
+h1, h2, h3 { word-spacing: 0.22em; }
+/* Two-row headings: move the writing from the line between the rows into the lower row. */
+h2, h3 { position: relative; top: calc(var(--c) / 2); }

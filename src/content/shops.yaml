@@ -1,0 +1,47 @@
+- id: clothes
+  order: 1
+  group: Clothes
+  note: Most of my closet is from Desigual, Benetton, & Other Stories and Uniqlo.
+  shops:
+    - name: Dr Bloom
+      url: https://www.drbloom.es/en-eu
+      about: Colourful sweaters, shirts and accessories, designed in Barcelona
+    - name: Dressed in Lala
+      url: https://dressedinlala.com/
+      about: Matching sets with fun prints and patterns
+    - name: Never Fully Dressed
+      url: https://www.neverfullydressed.com/en-us
+      about: Cool prints and colours, lots of personality, and gorgeous cardigans, sometimes embroidered
+- id: home
+  order: 2
+  group: For the home
+  shops:
+    - name: Casa Rolio
+      url: https://casarolio.com/
+      about: Placemats, napkins, hot water bottles and phone cases
+    - name: Tarta Gelatina
+      url: https://tartagelatina.com/
+      about: Towels, bathmats, blankets and rugs
+    - name: Aveva Design
+      url: https://aveva-design.se/se/en/
+      about: Handmade wool decorations
+    - name: Oobje
+      url: https://www.oobje.com/
+      about: Colourful metal furniture, hooks and shelves
+- id: paper
+  order: 3
+  group: Paper things
+  shops:
+    - name: DuruNaru
+      url: https://www.durunaru.com/
+      about: Korean and Japanese stationery, planners and stickers
+    - name: House of Paper
+      url: https://houseofpaper.se/
+      about: Notebooks, pens, stickers and washi tape
+- id: art
+  order: 4
+  group: Art and toys
+  shops:
+    - name: Eye Shut Island
+      url: https://eyeshutisland.com/
+      about: Art prints and collectible toys. I go in every time I'm in Gamla stan

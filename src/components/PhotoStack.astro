@@ -1,0 +1,118 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  photos: CollectionEntry<'wishes'>['data']['photos'];
+  title: string;
+  eager?: boolean;
+}
+const { photos, title, eager = false } = Astro.props;
+
+// The first photo sets the shape of the stack, rounded to whole grid squares.
+const ratio = photos[0].src.width / photos[0].src.height;
+const cols = ratio > 1.1 ? 18 : ratio > 0.9 ? 14 : 13;
+const rows = Math.round(cols / ratio);
+const many = photos.length > 1;
+---
+
+<figure class="stack" style={`--cols:${cols};--rows:${rows}`} data-stack>
+  <div class="pile" data-pile>
+    <span class="tape" aria-hidden="true"></span>
+    {
+      photos.map((photo, i) => (
+        <div class="photo" data-photo data-pos={i} data-caption={photo.caption ?? ''} aria-hidden={i > 0 ? 'true' : undefined}>
+          <Image src={photo.src} alt={photo.alt} widths={[360, 480, 720, 960]} sizes="(max-width: 800px) 90vw, 432px" loading={eager && i === 0 ? 'eager' : 'lazy'} draggable="false" />
+        </div>
+      ))
+    }
+  </div>
+  <div class="under">
+    <figcaption data-caption-out aria-live="polite">{photos[0].caption}</figcaption>
+    {many && (
+      <button type="button" class="next" data-next hidden aria-label={`Next photo of ${title}`}>
+        Next photo
+      </button>
+    )}
+  </div>
+</figure>
+
+<style>
+  .stack { container-type: inline-size; margin: 0; width: min(100%, calc(var(--cols) * var(--c))); }
+  .pile { position: relative; height: round(100cqw * var(--rows) / var(--cols), var(--c)); } /* always whole squares tall */
+  .photo {
+    position: absolute;
+    inset: 0;
+    padding: calc(var(--c) / 2);
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(92 66 34 / 0.22), 0 5px 14px rgb(92 66 34 / 0.12);
+    transition: transform 0.25s ease-out;
+  }
+  .photo :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; user-select: none; }
+  .photo[data-pos='0'] { z-index: 4; }
+  .photo[data-pos='1'] { z-index: 3; transform: rotate(3.5deg) translate(1%, 0.5%); }
+  .photo[data-pos='2'] { z-index: 2; transform: rotate(-3deg) translate(-1%, 1%); }
+  .photo:not([data-pos='0'], [data-pos='1'], [data-pos='2']) { z-index: 1; }
+  .tape {
+    position: absolute;
+    z-index: 5;
+    top: calc(var(--c) / -2);
+    left: calc(50% - 2 * var(--c));
+    width: calc(4 * var(--c));
+    height: var(--c);
+    background: var(--cat);
+    opacity: 0.88;
+    border-radius: 3px;
+    transform: rotate(-2deg);
+    pointer-events: none;
+  }
+  .under {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--c);
+    padding-top: var(--c);
+  }
+    .next { flex: none; align-self: start; min-height: 40px; margin-block: -8px; } /* keeps its label on the caption row */
+  .can-flip .pile { cursor: pointer; }
+</style>
+
+<script>
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLElement>('[data-stack]').forEach((stack) => {
+    const next = stack.querySelector<HTMLButtonElement>('[data-next]');
+    if (!next) return;
+    const order = [...stack.querySelectorAll<HTMLElement>('[data-photo]')];
+    const caption = stack.querySelector<HTMLElement>('[data-caption-out]')!;
+    let busy = false;
+
+    const settle = () => {
+      order.push(order.shift()!);
+      order.forEach((photo, i) => {
+        photo.dataset.pos = String(i);
+        photo.toggleAttribute('aria-hidden', false);
+        if (i > 0) photo.setAttribute('aria-hidden', 'true');
+      });
+      caption.textContent = order[0].dataset.caption ?? '';
+    };
+
+    // Slide the top photo aside, then tuck it in at the back.
+    const flip = async () => {
+      if (busy) return;
+      if (calm.matches) return settle();
+      busy = true;
+      const top = order[0];
+      const aside = 'translateX(38%) rotate(7deg)';
+      await top.animate([{ transform: 'none' }, { transform: aside }], { duration: 170, easing: 'ease-out' }).finished;
+      settle();
+      await top.animate([{ transform: aside }, { transform: getComputedStyle(top).transform }], { duration: 200, easing: 'ease-in-out' }).finished;
+      busy = false;
+    };
+
+    next.hidden = false;
+    stack.classList.add('can-flip');
+    next.addEventListener('click', flip);
+    stack.querySelector('[data-pile]')!.addEventListener('click', flip);
+  });
+</script>
