@@ -1,6 +1,6 @@
 ---
 title: Polka dot sad vase
-category: home
+category: cute
 added: 2026-12-15T13:12:00Z
 want: With polka dots, if you can find one
 photos:

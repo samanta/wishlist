@@ -27,10 +27,11 @@ Why I like it.
 ```
 
 Wishes are shuffled on every visit, so the order never means anything. `added` is just a record of when you wrote it down.
-Only `title`, `category` and `added` are required. Without photos, the "why" appears as a handwritten card.
+Only `title`, `category` and `added` are required.
+For a moving GIF, add a `still:` picture under its `src` for people who prefer less motion.
 Add `got: true` when it has been gifted and the title gets crossed out.
 
-Categories and their colours are in `src/categories.ts`. Restart the preview after adding a category. Shops are in `src/content/shops.yaml`.
+Categories and their colours are in `src/categories.ts`. Restart the preview after adding a category. Shops are in `src/content/shops.yaml`, and sizes are in `src/sizes.ts`.
 
 ## Run it
 

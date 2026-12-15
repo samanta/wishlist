@@ -1,6 +1,6 @@
 ---
 title: Buddy Chub cookie jar
-category: home
+category: cute
 added: 2026-12-15T12:02:00Z
 want: The rainbow one, or else the blue one
 photos:

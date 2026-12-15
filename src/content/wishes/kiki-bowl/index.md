@@ -1,6 +1,6 @@
 ---
 title: Kiki bowl or plate
-category: kitchen
+category: cute
 added: 2026-12-15T12:03:00Z
 want: Any one of these three
 photos:

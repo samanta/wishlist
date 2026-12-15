@@ -1,6 +1,6 @@
 ---
 title: Big Crybaby for my shelf
-category: home
+category: cute
 added: 2026-12-15T12:51:00Z
 want: This one
 photos:

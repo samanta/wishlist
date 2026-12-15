@@ -11,29 +11,18 @@ const { wish, eager } = Astro.props;
 const { title, category, want, photos, notes, links, got } = wish.data;
 const { Content } = await render(wish);
 const hasWhy = Boolean(wish.body?.trim());
-const hasPhotos = photos.length > 0;
 ---
 
 <article class:list={['wish', { got }]} id={wish.id} data-category={category} style={`--cat:${categories[category].color}`}>
   <div class="words">
     <h3>{title}</h3>
     {(got || want) && <p class="want"><mark>{got ? 'Got it, thank you!' : want}</mark></p>}
-    {hasPhotos && hasWhy && <div class="why"><Content /></div>}
+    {hasWhy && <div class="why"><Content /></div>}
     {notes.length > 0 && <ul class="notes">{notes.map((note) => <li>{note}</li>)}</ul>}
     {links.length > 0 && <ul class="links">{links.map((link) => <li><a href={link.url}>{link.label}</a></li>)}</ul>}
   </div>
-  {
-    hasPhotos ? (
-      <PhotoStack photos={photos} title={title} eager={eager} />
-    ) : (
-      hasWhy && (
-        <div class="card">
-          <span class="tape" aria-hidden="true" />
-          <Content />
-        </div>
-      )
-    )
-  }
+  <a class="open" href={`#${wish.id}`} data-open aria-label={got ? `${title}, already got` : title}></a>
+  {photos.length > 0 && <PhotoStack photos={photos} title={title} eager={eager} />}
 </article>
 
 <style>
@@ -51,32 +40,16 @@ const hasPhotos = photos.length > 0;
   .links a { position: relative; }
   .links a::after { content: ''; position: absolute; inset: calc(var(--c) / -2) 0; } /* bigger tap area */
   .got h3 { text-decoration: line-through; text-decoration-thickness: 2px; }
-  .card {
-    position: relative;
-    display: grid;
-    align-items: center;
-    width: min(100%, calc(18 * var(--c)));
-    min-height: calc(10 * var(--c));
-    padding: var(--c) calc(2 * var(--c));
-    background: var(--card);
-    border-radius: 14px;
-    box-shadow: 0 1px 2px rgb(92 66 34 / 0.22), 0 5px 14px rgb(92 66 34 / 0.12);
-  }
-  .card :global(p) { margin: 0; font: 22px/48px var(--hand); word-spacing: 0.22em; color: var(--pen); text-wrap: balance; }
-  .card .tape {
-    position: absolute;
-    top: calc(var(--c) / -2);
-    left: calc(50% - 2 * var(--c));
-    width: calc(4 * var(--c));
-    height: var(--c);
-    background: var(--cat);
-    opacity: 0.88;
-    border-radius: 3px;
-    transform: rotate(2deg);
-  }
+  .open { display: none; }
   @media (min-width: 1010px) {
     .wish { grid-template-columns: 1fr auto; column-gap: calc(2 * var(--c)); }
     .wish > :global(.stack) { width: calc(var(--cols) * var(--c)); }
-    .card { width: calc(18 * var(--c)); }
   }
+
+  /* Photos view: one picture per wish, and the whole tile opens it */
+  :global(.glance) .wish { position: relative; grid-template-columns: minmax(0, 1fr); break-inside: avoid; padding-block: var(--c); }
+  :global(.glance) .words { display: none; }
+  :global(.glance) .wish > :global(.stack) { width: 100%; }
+  :global(.glance) .open { display: block; position: absolute; z-index: 6; inset: var(--c) 0; border-radius: 14px; }
+  :global(.glance) .got { opacity: 0.45; }
 </style>

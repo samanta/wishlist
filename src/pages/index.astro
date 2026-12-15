@@ -4,6 +4,7 @@ import { getImage } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import { categories, type Category } from '../categories';
 import Wish from '../components/Wish.astro';
+import { sizes } from '../sizes';
 
 const wishes = (await getCollection('wishes')).sort(
   (a, b) => b.data.added.getTime() - a.data.added.getTime() || a.data.title.localeCompare(b.data.title),
@@ -46,14 +47,25 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
           They're in no particular order. The page shuffles them on every visit, so being first doesn't mean I want it more.
         </p>
         <p>Can't decide? <a href="#shops">Pick anything from these shops</a>.</p>
+        <p>Buying something to wear? <a href="#sizes">Check my sizes</a>.</p>
       </header>
 
-      <div class="filters" role="group" aria-label="Show wishes for" data-filters hidden>
-        {filters.map((f) => (
-          <button type="button" data-filter={f.key} aria-pressed={f.key === 'all' ? 'true' : 'false'} style={`--on:${f.color};--w:${squares(f.label)}`}>
-            {f.label}
+      <div class="controls" data-controls hidden>
+        <div class="filters" role="group" aria-label="Show wishes for" data-filters>
+          {filters.map((f) => (
+            <button type="button" data-filter={f.key} aria-pressed={f.key === 'all' ? 'true' : 'false'} style={`--on:${f.color};--w:${squares(f.label)}`}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <div class="views" role="group" aria-label="View as">
+          <button type="button" data-view="list" aria-pressed="true" aria-label="List" title="List">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12" /><path d="M3 6h2M3 12h2M3 18h2" /></svg>
           </button>
-        ))}
+          <button type="button" data-view="photos" aria-pressed="false" aria-label="Photos" title="Photos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="10" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="3" y="17" width="7" height="4" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /></svg>
+          </button>
+        </div>
       </div>
 
       <section class="feed" data-feed aria-label="Wishes">
@@ -72,29 +84,56 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
         })();
       </script>
 
+      <section class="sizes" id="sizes">
+        <h2>Size cheat sheet</h2>
+        <div class="sheet">
+          <span class="tape" style="--tape:#e3c3dd" aria-hidden="true"></span>
+          <dl>
+            {sizes.map(({ what, size, note }) => (
+              <div>
+                <dt>{what}</dt>
+                <dd class="size">{size}</dd>
+                {note && <dd>{note}</dd>}
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
       <section class="shops" id="shops">
         <h2>Shops I love</h2>
         <p>I love virtually everything in these, so anything will be a treat.</p>
-        <div class="groups">
-          {shopGroups.map(({ data }) => (
-            <div>
-              <h3>{data.group}</h3>
-              <ul>
-                {data.shops.map((shop) => (
-                  <li><a href={shop.url}>{shop.name}</a><span>{shop.about}</span></li>
-                ))}
-              </ul>
-              {data.note && <p class="shop-note">{data.note}</p>}
-            </div>
-          ))}
+        <div class="sheet">
+          <span class="tape" style="--tape:#ffd873" aria-hidden="true"></span>
+          <div class="groups">
+            {shopGroups.map(({ data }) => (
+              <div>
+                <h3>{data.group}</h3>
+                <ul>
+                  {data.shops.map((shop) => (
+                    <li><a href={shop.url}>{shop.name}</a><span>{shop.about}</span></li>
+                  ))}
+                </ul>
+                {data.note && <p class="shop-note">{data.note}</p>}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </main>
 
     <script>
+      import { morph, travel } from '../scripts/motion';
+
       const bar = document.querySelector<HTMLElement>('[data-filters]')!;
       const buttons = [...bar.querySelectorAll<HTMLButtonElement>('[data-filter]')];
       const wishes = [...document.querySelectorAll<HTMLElement>('[data-feed] > [data-category]')];
+
+      // Named parts glide to their new place when the page changes.
+      wishes.forEach((wish) => {
+        wish.querySelector<HTMLElement>('.stack')?.style.setProperty('view-transition-name', `photo-${wish.id}`);
+        wish.querySelector<HTMLElement>('.words')?.style.setProperty('view-transition-name', `words-${wish.id}`);
+      });
 
       const show = (key: string) => {
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === key)));
@@ -103,10 +142,51 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
         });
       };
 
-      bar.hidden = false;
+      const controls = document.querySelector<HTMLElement>('[data-controls]')!;
+      const feed = document.querySelector<HTMLElement>('[data-feed]')!;
+      const viewButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-view]')];
+      const view = (name: string) => {
+        feed.classList.toggle('glance', name === 'photos');
+        viewButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+      };
+      viewButtons.forEach((b) => b.addEventListener('click', () => morph(() => view(b.dataset.view!))));
+
+      // Opening a photo turns the photos into the list, then scrolls down it to that wish. Going back returns to the same spot in the photos.
+      feed.addEventListener('click', async (event) => {
+        const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('[data-open]');
+        if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        const wish = link.closest<HTMLElement>('[data-category]')!;
+        history.replaceState({ view: 'photos', y: scrollY }, '');
+        history.pushState({ view: 'list' }, '', link.hash);
+        await morph(() => {
+          view('list');
+          controls.scrollIntoView({ behavior: 'instant' });
+        });
+        travel(wish);
+      });
+      addEventListener('popstate', ({ state }) => {
+        if (!state?.view) return;
+        morph(() => {
+          view(state.view);
+          if (state.y !== undefined) scrollTo({ top: state.y, behavior: 'instant' });
+        });
+      });
+
+      // Links in the intro glide down to their part of the page.
+      document.querySelectorAll<HTMLAnchorElement>('header a[href^="#"]').forEach((link) =>
+        link.addEventListener('click', (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          history.pushState(null, '', link.hash);
+          travel(document.querySelector<HTMLElement>(link.hash)!);
+        }),
+      );
+
+      controls.hidden = false;
       bar.addEventListener('click', (event) => {
         const key = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]')?.dataset.filter;
-        if (key) show(key);
+        if (key) morph(() => show(key));
       });
       show('all');
     </script>
@@ -115,14 +195,31 @@ const share = cover && (await getImage({ src: cover, width: 1000, format: 'jpg' 
 
 <style>
   header p { margin: var(--c) 0 0; max-width: calc(26 * var(--c)); }
-  .filters { display: flex; flex-wrap: wrap; gap: var(--c); margin-top: calc(2 * var(--c)); }
-  .filters[hidden] { display: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: var(--c); margin-top: calc(2 * var(--c)); }
+  .controls[hidden] { display: none; }
+  .filters { display: contents; }
+  .views { display: flex; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
+  .views svg { display: block; width: var(--c); height: var(--c); margin: auto; fill: none; stroke: currentColor; stroke-width: 2; }
+  .views button { width: calc(2 * var(--c)); padding: 0; background: none; box-shadow: none; }
+  .views button[aria-pressed='true'] { background: #ecdcb9; box-shadow: inset 0 0 0 1.5px var(--ink); }
+  @media (min-width: 700px) { .views { margin-left: auto; } }
   .filters button { width: calc(var(--w) * var(--c)); padding: 0; }
   .filters button[aria-pressed='true'] { background: var(--on); box-shadow: inset 0 0 0 1.5px var(--ink); }
   .feed { display: grid; gap: calc(4 * var(--c)); margin-top: calc(4 * var(--c)); }
-  .shops { margin-top: calc(5 * var(--c)); scroll-margin-top: calc(2 * var(--c)); }
+  /* Photos view: columns and gaps are whole squares wide */
+  .feed.glance { --n: 2; display: block; columns: var(--n); column-gap: calc(2 * var(--c)); width: calc(round(down, 100% - (var(--n) - 1) * 2 * var(--c), var(--n) * var(--c)) + (var(--n) - 1) * 2 * var(--c)); margin-top: calc(2 * var(--c)); }
+  @media (min-width: 700px) { .feed.glance { --n: 3; } }
+  .sizes, .shops { margin-top: calc(5 * var(--c)); scroll-margin-top: calc(2 * var(--c)); }
+  .sheet { position: relative; margin-top: calc(2 * var(--c)); padding: calc(2 * var(--c)) var(--c); background: var(--card); border-radius: 14px; box-shadow: 0 1px 2px rgb(92 66 34 / 0.22), 0 5px 14px rgb(92 66 34 / 0.12); }
+  .sheet .tape { position: absolute; top: calc(var(--c) / -2); left: calc(50% - 2 * var(--c)); width: calc(4 * var(--c)); height: var(--c); background: var(--tape); opacity: 0.88; border-radius: 3px; transform: rotate(-2deg); }
+  .sheet dl { display: grid; gap: calc(2 * var(--c)); margin: 0; }
+  .sheet dd { margin: 0; }
+  .sheet .size { position: relative; top: calc(var(--c) / 2); margin-bottom: var(--c); font: 28px/48px var(--hand); word-spacing: 0.22em; color: var(--pen); }
+  @media (min-width: 560px) { .sheet dl { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1010px) { .sheet dl { grid-template-columns: repeat(4, 1fr); } }
   .shops > p { margin: var(--c) 0 0; }
-  .groups { column-gap: calc(2 * var(--c)); margin-top: calc(2 * var(--c)); }
+  .shops .sheet { padding-block: var(--c) 0; } /* each group brings its own space below */
+  .groups { column-gap: var(--c); }
   .groups > div { break-inside: avoid; padding-bottom: calc(2 * var(--c)); }
   .groups h3 { font-size: 22px; }
   .shops ul { margin: 0; padding: 0; list-style: none; }

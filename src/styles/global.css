@@ -51,9 +51,12 @@ button {
   color: var(--ink);
   font: inherit;
   cursor: pointer;
+  transition: background-color 0.2s;
 }
 button:hover { background: #f3ead8; }
 button[hidden] { display: none; }
+[tabindex='-1']:focus { outline: none; } /* only focused after travelling there */
+::view-transition-group(*) { animation-duration: 0.38s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
 @media (min-width: 800px) { h1 { font-size: 68px; line-height: 120px; } h2 { font-size: 32px; } h3 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }

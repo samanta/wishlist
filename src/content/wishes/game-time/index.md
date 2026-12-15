@@ -1,6 +1,6 @@
 ---
 title: Time to play together
-category: together
+category: do
 added: 2026-12-15T12:33:00Z
 want: Your time, more than the game
 photos:

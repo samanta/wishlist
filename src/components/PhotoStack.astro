@@ -22,7 +22,15 @@ const many = photos.length > 1;
     {
       photos.map((photo, i) => (
         <div class="photo" data-photo data-pos={i} data-caption={photo.caption ?? ''} aria-hidden={i > 0 ? 'true' : undefined}>
-          <Image src={photo.src} alt={photo.alt} widths={[360, 480, 720, 960]} sizes="(max-width: 800px) 90vw, 432px" loading={eager && i === 0 ? 'eager' : 'lazy'} draggable="false" />
+          {photo.still ? (
+            <picture>
+              {/* Moving pictures stay still for people who prefer less motion. */}
+              <source media="(prefers-reduced-motion: reduce)" srcset={photo.still.src} />
+              <img class="drawing" src={photo.src.src} alt={photo.alt} width={photo.src.width} height={photo.src.height} loading="lazy" draggable="false" />
+            </picture>
+          ) : (
+            <Image src={photo.src} alt={photo.alt} widths={[360, 480, 720, 960]} sizes="(max-width: 800px) 90vw, 432px" loading={eager && i === 0 ? 'eager' : 'lazy'} draggable="false" />
+          )}
         </div>
       ))
     }
@@ -49,6 +57,8 @@ const many = photos.length > 1;
     box-shadow: 0 1px 2px rgb(92 66 34 / 0.22), 0 5px 14px rgb(92 66 34 / 0.12);
     transition: transform 0.25s ease-out;
   }
+  .photo picture { display: contents; }
+  .photo .drawing { background: var(--cat); } /* see-through drawings sit on the category colour */
   .photo :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; user-select: none; }
   .photo[data-pos='0'] { z-index: 4; }
   .photo[data-pos='1'] { z-index: 3; transform: rotate(3.5deg) translate(1%, 0.5%); }
@@ -75,6 +85,11 @@ const many = photos.length > 1;
   }
     .next { flex: none; align-self: start; min-height: 40px; margin-block: -8px; } /* keeps its label on the caption row */
   .can-flip .pile { cursor: pointer; }
+  :global(.glance) .under, :global(.glance) .photo:not([data-pos='0']) { display: none; }
+  @media (max-width: 699px) {
+    :global(.glance) .photo { padding: calc(var(--c) / 4); }
+    :global(.glance) .tape { left: calc(50% - var(--c)); width: calc(2 * var(--c)); }
+  }
 </style>
 
 <script>

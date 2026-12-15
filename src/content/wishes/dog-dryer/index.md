@@ -1,6 +1,6 @@
 ---
 title: Powerful dog hair dryer
-category: dog
+category: home
 added: 2026-12-15T12:01:00Z
 want: Something like this
 photos:

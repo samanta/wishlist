@@ -12,7 +12,7 @@ const wishes = defineCollection({
       added: z.coerce.date(),
       want: z.string().optional(),
       photos: z
-        .array(z.object({ src: image(), alt: z.string(), caption: z.string().optional() }))
+        .array(z.object({ src: image(), still: image().optional(), alt: z.string(), caption: z.string().optional() }))
         .default([]),
       notes: z.array(z.string()).default([]),
       links: z.array(z.object({ label: z.string(), url: z.url() })).default([]),
