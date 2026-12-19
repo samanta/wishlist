@@ -5,6 +5,7 @@ export const categories = {
   cute: { label: 'Cute things', color: '#f8b9b6' },
   wear: { label: 'To wear', color: '#e3c3dd' },
   do: { label: 'To do', color: '#b9d3d6' },
+  read: { label: 'To read', color: '#c9dcb0' },
 } as const;
 
 export type Category = keyof typeof categories;
